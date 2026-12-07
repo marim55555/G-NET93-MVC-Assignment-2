@@ -4,7 +4,6 @@
     {
 
         public  String Photo{ get; set; }
-
         public ICollection<Membership> MemberSubscriptions { get; set; } = default!; 
 
 

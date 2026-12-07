@@ -4,6 +4,7 @@ using GymManagementSystem.Repositories.Contract;
 using Microsoft.EntityFrameworkCore;
 using GymManagementSystem.Service.Contracts;
 using GymManagementSystem.Service;
+using GymManagementSystem.Profiles;
 namespace GymManagementSystem
 {
     public class Program
@@ -22,6 +23,10 @@ namespace GymManagementSystem
 
             builder.Services.AddScoped<IMembership, MembershipRepository>();
             builder.Services.AddScoped<IPlanService, PlanService>();
+
+            builder.Services.AddScoped<IMemberService, MemberService>();
+            builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+            builder.Services.AddAutoMapper(mapper => mapper.AddProfile(new MappingProfile()));
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
