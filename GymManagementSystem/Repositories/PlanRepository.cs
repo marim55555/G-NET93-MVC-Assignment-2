@@ -10,6 +10,7 @@ namespace GymManagementSystem.Repositories
         public PlanRepository(GymDBcontext dbcontext)
         {
             _dbcontext = dbcontext;
+
         }
         public async Task<IEnumerable<Plan>> GetAllAsync(CancellationToken ct)
         {
@@ -20,6 +21,20 @@ namespace GymManagementSystem.Repositories
         public async Task<Plan?> GetByIdAsync(int id, CancellationToken ct)
         {
             return await _dbcontext.Plans.FindAsync([id], ct);
+        }
+
+        public async Task<int> UpdateAsync(CancellationToken ct)
+        {
+            try
+            {
+                return await _dbcontext.SaveChangesAsync(ct);
+
+            }
+            catch (DbUpdateException ex)
+            {
+                Console.WriteLine(ex);
+                return 0;
+            }
         }
     }
 }

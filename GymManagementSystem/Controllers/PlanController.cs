@@ -1,50 +1,96 @@
-﻿using Microsoft.AspNetCore.Mvc;
-
-using Microsoft.EntityFrameworkCore;
-using GymManagementSystem.Contexts;
+﻿using GymManagementSystem.Contexts;
+using GymManagementSystem.Entities;
 using GymManagementSystem.Repositories;
 using GymManagementSystem.Repositories.Contract;
+using GymManagementSystem.ViewModels;
+using GymManagementSystem.ViewModels.PlanViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Numerics;
+using GymManagementSystem.Service.Contracts;
 namespace GymManagementSystem.Controllers
 {
     public class PlanController : Controller
     {
-        private IPlanRepository _planRepository;
-        private IMembership _membershipRepository;
-        public PlanController(IPlanRepository planRepository, IMembership membershipRepository)
+     private readonly IPlanService _planService;
+        public PlanController(IPlanService planservice)
         {
-            _planRepository = planRepository;
-            _membershipRepository = membershipRepository;
+             _planService = planservice;
         }
 
         public async Task<IActionResult> Index(CancellationToken ct)
         {
-            var Plans = await _planRepository.GetAllAsync(ct);
-            return View(Plans);
+            
+            var PlanViewModels = await _planService.GetAllPlansAsync(ct);   
+            return View(PlanViewModels);
 
         }
 
         [HttpGet]
         public async Task<IActionResult> Edit(int id, CancellationToken ct)
         {
-            var plan = await _planRepository.GetByIdAsync(id, ct);
-            if (plan is null || !plan.IsActive)
+            
+            var PlanToUpdate = await _planService.GetPlanToUpdate(id, ct);  
+            if(PlanToUpdate is null)
             {
-                TempData["ErrorMessage"] = "Plan not found or is inactive";
+                TempData["ErrorMessage"] = "Plan not found or is inactive or has active memberships";
                 return RedirectToAction(nameof(Index));
-            }
-            var HasActivememberships = await _membershipRepository.AnyPlanAsync(m => m.PlanId == id && m.EndDate > DateTime.Now, ct);
-            if (HasActivememberships)
-            {
-                TempData["ErrorMessage"] = "Cannot edit plan with active memberships";
-                return RedirectToAction(nameof(Index));
-
+              
             }
 
-            return View(plan);
+            return View(PlanToUpdate);
 
 
 
         }
+
+
+        [ValidateAntiForgeryToken]
+        [HttpPost]
+        public async Task<IActionResult> Edit(int id , UpdatePlanViewModel updatedPlan , CancellationToken ct)
+        {
+
+
+
+            if (!ModelState.IsValid)
+            {
+                return View(updatedPlan);
+
+            }
+            var result = await _planService.UpdatePlanAsync(id, updatedPlan, ct);
+
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Plan updated successfully";
+                return RedirectToAction(nameof(Index));
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, "Failed to update the plan. Please try again.");
+                return View(updatedPlan);
+            }
+
+        }
+
+
+
+        [ValidateAntiForgeryToken]
+        [HttpPost]
+        public async Task<IActionResult> ToggleStatus (int id , CancellationToken ct)
+        {
+            var result = await _planService.ToggleActivationAsync(id, ct);
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Plan status toggled successfully";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to toggle plan status. The plan may not exist or has active memberships.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+            
     }
 }
 

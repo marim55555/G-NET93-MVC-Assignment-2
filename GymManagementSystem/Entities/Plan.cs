@@ -1,12 +1,20 @@
-﻿namespace GymManagementSystem.Entities
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace GymManagementSystem.Entities
 {
     public class Plan : BaseEntity
     {
         
         public String  Name { get; set; } = default!;
+
         public String Description  { get; set; } = default!;
+
+
         public int DurationDays { get; set; }
+
         public decimal Price { get; set; }
+
+
         public bool IsActive  { get; set; }
 
         public ICollection<Membership> PlanSubscriptions { get; set; } = default!;
