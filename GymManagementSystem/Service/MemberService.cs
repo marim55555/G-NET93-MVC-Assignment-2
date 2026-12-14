@@ -4,6 +4,7 @@ using GymManagementSystem.ViewModels.MemberViewModels;
 using GymManagementSystem.Contexts;
 using GymManagementSystem.Repositories;
 using GymManagementSystem.Repositories.Contract;
+using GymManagementSystem.Entities;
 using AutoMapper;
 namespace GymManagementSystem.Service
 {
@@ -11,11 +12,16 @@ namespace GymManagementSystem.Service
     {
         private readonly IMemberRepository _memberRepository;    
         private readonly IMapper _mapper;
-        public MemberService(IMemberRepository memberRepository ,  IMapper mapper)
+        private readonly IMembership _membershipRepository;
+        public MemberService(IMemberRepository memberRepository ,  IMapper mapper , IMembership membershipRepository)
         {
             _memberRepository = memberRepository;
             _mapper = mapper;
+            _membershipRepository = membershipRepository;
         }
+
+
+
         public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct)
         {
             var Members = await _memberRepository.GetAllMemberAsync(ct);
@@ -34,6 +40,79 @@ namespace GymManagementSystem.Service
 
  
             return _mapper.Map<MemberDetailsViewModel>(member);
+        }
+
+
+        public async Task<bool> CreateMemberAsync(CreateMemberViewModel model, CancellationToken ct)
+        {
+            //Bv age>16 , email , phone unique
+
+            var oldEnough = model.DateOfBirth <= DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-16));
+            if(!oldEnough)
+            {
+                return false;
+            }
+
+            if (await _memberRepository.AnyAsync(m => m.Email == model.Email || m.Phone == model.Phone, ct))
+                return false;
+
+            //mapping to entity
+            var memberEntity = _mapper.Map<Member>(model);
+
+            //add to db using repo
+    
+            var result = await _memberRepository.AddAsync(memberEntity, ct);
+            return result > 0;
+
+            
+
+        }
+
+        public async Task<UpdateMemberViewModel?> GetMemberToUpdateAsync(int id, CancellationToken ct)
+        {
+            //recieve member 
+            var member = await _memberRepository.FirstOrDefaultAsync(m => m.Id == id, ct: ct);
+
+            //bv if null return null 
+            if (member is null) return null;
+
+            //mapping to update view model and return it 
+            
+            return _mapper.Map<UpdateMemberViewModel>(member);
+        }
+
+        public async Task<bool> UpdateMemberAsync(int id, UpdateMemberViewModel model, CancellationToken ct)
+        {
+            // retreive from db
+            var member = await _memberRepository.FirstOrDefaultAsync(m => m.Id == id, true ,ct );
+
+            //bv (not null , email , phone must be unique)
+            if(member is null) return false;
+
+            if(await _memberRepository.AnyAsync(m=> m.Email == model.Email && m.Id != id, ct))
+                return false;
+            if (await _memberRepository.AnyAsync(m=> m.Phone == model.Phone && m.Id != id, ct))
+                return false;
+
+            member.UpdatedAt = DateTime.UtcNow;
+            //mapping to entity and return true if success else false
+            _mapper.Map(model, member);
+
+            return await _memberRepository.UpdateAsync(ct) > 0;
+
+        }
+
+        public async Task<bool> RemoveMemberAsync(int id , CancellationToken ct)
+        {
+            var member = await _memberRepository.FirstOrDefaultAsync(m => m.Id == id, true, ct);
+
+            if (member is null) return false;
+            if (await _membershipRepository.AnyPlanAsync(ms => ms.MemberId == id && ms.EndDate > DateTime.UtcNow, ct)) 
+            return false;
+
+            var Result = await _memberRepository.DeleteAsync(member, ct);
+            return Result > 0;
+
         }
     }
 }

@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using GymManagementSystem.Service.Contracts;
 using GymManagementSystem.Service;
 using GymManagementSystem.Profiles;
+using GymManagementSystem.DataSeeding;
+using GymManagementSystem.Extensions;
 namespace GymManagementSystem
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +30,8 @@ namespace GymManagementSystem
             builder.Services.AddScoped<IMemberRepository, MemberRepository>();
             builder.Services.AddAutoMapper(mapper => mapper.AddProfile(new MappingProfile()));
             var app = builder.Build();
+
+            await app.MigrateAndSeedAsync();
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())

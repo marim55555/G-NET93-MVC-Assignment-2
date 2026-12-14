@@ -59,7 +59,6 @@ namespace GymManagementSystem.Migrations
                         .HasColumnType("nvarchar");
 
                     b.Property<string>("Photo")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("UpdatedAt")
