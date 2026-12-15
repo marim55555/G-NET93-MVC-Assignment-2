@@ -2,12 +2,12 @@
 using Microsoft.AspNetCore.Mvc;
 namespace GymManagementSystem.Repositories.Contract
 {
-    public interface IPlanRepository
+    public interface IPlanRepository : IGenericRepository<Plan>
     {
-        Task<IEnumerable<Plan>> GetAllAsync(CancellationToken ct);
+   
 
         Task<Plan?> GetByIdAsync(int id, CancellationToken ct);
 
-        Task<int> UpdateAsync(CancellationToken ct); 
+
     }
 }

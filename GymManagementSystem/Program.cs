@@ -7,6 +7,7 @@ using GymManagementSystem.Service;
 using GymManagementSystem.Profiles;
 using GymManagementSystem.DataSeeding;
 using GymManagementSystem.Extensions;
+using GymManagementSystem.Entities;
 namespace GymManagementSystem
 {
     public class Program
@@ -28,7 +29,15 @@ namespace GymManagementSystem
 
             builder.Services.AddScoped<IMemberService, MemberService>();
             builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+
+            //builder.Services.AddScoped<ITrainerService, TrainerService>();
+            //builder.Services.AddScoped<ITrainerRepository, TrainerRepository>() ; no  need to trainer repo 
+            // builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+            builder.Services.AddScoped<IMembershipService, MembershipService>();
             builder.Services.AddAutoMapper(mapper => mapper.AddProfile(new MappingProfile()));
+            builder.Services.AddScoped<IAttachmentService, AttachmentService>();
+
             var app = builder.Build();
 
             await app.MigrateAndSeedAsync();

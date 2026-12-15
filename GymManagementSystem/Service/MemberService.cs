@@ -13,18 +13,24 @@ namespace GymManagementSystem.Service
         private readonly IMemberRepository _memberRepository;    
         private readonly IMapper _mapper;
         private readonly IMembership _membershipRepository;
-        public MemberService(IMemberRepository memberRepository ,  IMapper mapper , IMembership membershipRepository)
+        private readonly IAttachmentService _attachment;
+
+
+        private const String PhotosFolder = "MemebersPhotos";
+
+        public MemberService(IMemberRepository memberRepository ,  IMapper mapper , IMembership membershipRepository , IAttachmentService attachment)
         {
             _memberRepository = memberRepository;
             _mapper = mapper;
             _membershipRepository = membershipRepository;
+            _attachment = attachment;
         }
 
 
 
         public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct)
         {
-            var Members = await _memberRepository.GetAllMemberAsync(ct);
+            var Members = await _memberRepository.GetAllAsync(ct : ct);
             return _mapper.Map<IEnumerable<MemberViewModel>>(Members);
 
 
@@ -56,11 +62,22 @@ namespace GymManagementSystem.Service
             if (await _memberRepository.AnyAsync(m => m.Email == model.Email || m.Phone == model.Phone, ct))
                 return false;
 
+            //cut the IFormFile to Bytes to passed to upload
+            var photoInputStream = model.Photofile.OpenReadStream();
+            var PhotoName = await _attachment.UpdateAsync(photoInputStream, model.Photofile.FileName, PhotosFolder, ct);
+            if(String.IsNullOrEmpty(PhotoName))
+            {
+                return false;
+            }
+
+
             //mapping to entity
             var memberEntity = _mapper.Map<Member>(model);
+            memberEntity.Photo = PhotoName;
+
 
             //add to db using repo
-    
+
             var result = await _memberRepository.AddAsync(memberEntity, ct);
             return result > 0;
 
